@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <title>Overlay Valorant Stats</title>
+    <style>
+        body {
+            margin: 0;
+            padding: 0;
+            background: transparent;
+            font-family: Arial, sans-serif;
+            color: white;
+        }
+        #overlay {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background: rgba(0,0,0,0.5);
+            padding: 15px 25px;
+            border-radius: 10px;
+        }
+        .stat {
+            font-size: 20px;
+            margin-bottom: 5px;
+        }
+        #kd, #winrate, #rank {
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+    <div id="overlay">
+        <div class="stat">Rang actuel : <span id="rank">Chargement...</span></div>
+        <div class="stat">Win % : <span id="winrate">Chargement...</span></div>
+        <div class="stat">K/D : <span id="kd">Chargement...</span></div>
+    </div>
+
+    <script>
+        const API_KEY = "HDEV-1aa49d7a-200e-4d3f-b536-6fbae18b5dfd";
+        const PLAYER_NAME = "Redskyn";
+        const PLAYER_TAG = "ntgmlp";
+
+        async function fetchStats() {
+            try {
+                const response = await fetch(`https://api.henrikdev.xyz/valorant/v1/mmr-history/${PLAYER_NAME}/${PLAYER_TAG}`, {
+                    headers: { "Authorization": API_KEY }
+                });
+                const data = await response.json();
+
+                if (!data.data || !data.data.history) {
+                    document.getElementById("rank").textContent = "N/A";
+                    document.getElementById("winrate").textContent = "N/A";
+                    document.getElementById("kd").textContent = "N/A";
+                    return;
+                }
+
+                // Dernier acte joué
+                const latestAct = data.data.history[0];
+
+                // Rang actuel
+                const rank = latestAct.currenttierpatched || "N/A";
+
+                // Win % calculé à partir des parties jouées
+                const wins = latestAct.wins || 0;
+                const games = latestAct.games_played || 0;
+                const winrate = games > 0 ? ((wins / games) * 100).toFixed(1) + "%" : "N/A";
+
+                // K/D
+                const kd = latestAct.kd || "N/A";
+
+                document.getElementById("rank").textContent = rank;
+                document.getElementById("winrate").textContent = winrate;
+                document.getElementById("kd").textContent = kd;
+
+            } catch (error) {
+                console.error(error);
+                document.getElementById("rank").textContent = "Erreur API";
+                document.getElementById("winrate").textContent = "Erreur API";
+                document.getElementById("kd").textContent = "Erreur API";
+            }
+        }
+
+        fetchStats();
+        // Rafraîchir toutes les 60 secondes
+        setInterval(fetchStats, 60000);
+    </script>
+</body>
+</html>
